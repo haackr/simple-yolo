@@ -1,0 +1,9 @@
+names:
+- person
+- car
+- traffic_light
+- bicycle
+- dog
+nc: 5
+train: images/train
+val: images/val

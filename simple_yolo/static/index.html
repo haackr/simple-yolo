@@ -1,0 +1,545 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Simple YOLO - Dataset Annotation & Review</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+  <div id="app" class="app-layout">
+    <!-- Top Navigation Bar -->
+    <header class="app-header">
+      <div class="header-left">
+        <div class="brand">
+          <div class="brand-icon">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
+              <circle cx="8.5" cy="8.5" r="1.5"></circle>
+              <path d="M21 15l-5-5L5 21"></path>
+            </svg>
+          </div>
+          <span class="brand-name">Simple YOLO</span>
+        </div>
+
+        <button id="btn-open-folder" class="btn-dataset-folder" title="Open or switch dataset folder">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path>
+          </svg>
+          <span id="dataset-name-label" class="dataset-name">No dataset loaded</span>
+          <span class="badge-switch">Switch</span>
+        </button>
+
+        <!-- Split Filter Tabs -->
+        <div class="split-tabs" id="split-tabs-container">
+          <button class="split-tab active" data-split="all">All</button>
+          <button class="split-tab" data-split="train">train</button>
+          <button class="split-tab" data-split="val">val</button>
+          <button class="split-tab" data-split="test">test</button>
+        </div>
+      </div>
+
+      <!-- Center: Status Filters & Progress -->
+      <div class="header-center">
+        <div class="filter-pills" id="status-filters-container">
+          <button class="filter-pill active" data-status="all">All</button>
+          <button class="filter-pill unreviewed" data-status="unreviewed" title="Shortcut: U">
+            <span class="dot unreviewed-dot"></span> Unreviewed
+          </button>
+          <button class="filter-pill approved" data-status="approved">
+            <span class="dot approved-dot"></span> Approved
+          </button>
+          <button class="filter-pill discarded" data-status="discarded">
+            <span class="dot discarded-dot"></span> Discarded
+          </button>
+        </div>
+
+        <div class="progress-container" id="progress-container" title="Dataset Review Progress">
+          <div class="progress-bar-track">
+            <div id="progress-bar-approved" class="progress-segment approved-seg" style="width: 0%"></div>
+            <div id="progress-bar-discarded" class="progress-segment discarded-seg" style="width: 0%"></div>
+          </div>
+          <div class="progress-text">
+            <span id="progress-counts">0 / 0</span>
+            <span id="progress-percent" class="progress-badge">0%</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Header Right: Tool buttons -->
+      <div class="header-right">
+        <button id="btn-stats" class="header-icon-btn" title="Dataset Analytics & Stats">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <line x1="18" y1="20" x2="18" y2="10"></line>
+            <line x1="12" y1="20" x2="12" y2="4"></line>
+            <line x1="6" y1="20" x2="6" y2="14"></line>
+          </svg>
+        </button>
+        <button id="btn-batch" class="header-icon-btn" title="Batch Operations">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
+          </svg>
+        </button>
+        <button id="btn-rescan" class="header-icon-btn" title="Rescan Dataset Directory">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <polyline points="23 4 23 10 17 10"></polyline>
+            <polyline points="1 20 1 14 7 14"></polyline>
+            <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path>
+          </svg>
+        </button>
+        <button id="btn-shortcuts" class="header-icon-btn" title="Keyboard Shortcuts (?)">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="10"></circle>
+            <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path>
+            <line x1="12" y1="17" x2="12.01" y2="17"></line>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Class Quick Bar -->
+    <div class="class-quickbar" id="class-quickbar">
+      <div class="class-quickbar-label">Active Class:</div>
+      <div class="class-pills-list" id="class-pills-list">
+        <!-- Injected via JS -->
+      </div>
+      <button id="btn-quick-add-class" class="btn-text-icon" title="Add New Class">+ Add Class</button>
+    </div>
+
+    <!-- Main Workspace -->
+    <main class="main-workspace">
+      <!-- Center Canvas Container -->
+      <section class="canvas-viewport" id="canvas-viewport">
+        <canvas id="annotation-canvas"></canvas>
+
+        <!-- Floating Canvas Toolbar -->
+        <div class="canvas-floating-toolbar">
+          <button id="btn-tool-draw" class="canvas-tool-btn" title="Draw Box Mode (W / N)">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <rect x="3" y="3" width="18" height="18" rx="2" stroke-dasharray="4 4"></rect>
+              <line x1="12" y1="8" x2="12" y2="16"></line>
+              <line x1="8" y1="12" x2="16" y2="12"></line>
+            </svg>
+            <span class="tool-shortcut">W</span>
+          </button>
+          <div class="toolbar-divider"></div>
+          <button id="btn-tool-fit" class="canvas-tool-btn" title="Fit to Screen (F)">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"></path>
+            </svg>
+            <span class="tool-shortcut">F</span>
+          </button>
+          <button id="btn-tool-100" class="canvas-tool-btn" title="Zoom 100% (1)">
+            1:1
+          </button>
+          <button id="btn-tool-zoomin" class="canvas-tool-btn" title="Zoom In (+)">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="11" cy="11" r="8"></circle>
+              <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+              <line x1="11" y1="8" x2="11" y2="14"></line>
+              <line x1="8" y1="11" x2="14" y2="11"></line>
+            </svg>
+          </button>
+          <button id="btn-tool-zoomout" class="canvas-tool-btn" title="Zoom Out (-)">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="11" cy="11" r="8"></circle>
+              <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+              <line x1="8" y1="11" x2="14" y2="11"></line>
+            </svg>
+          </button>
+          <div class="toolbar-divider"></div>
+          <button id="btn-tool-crosshair" class="canvas-tool-btn active" title="Toggle Crosshairs Guide (C)">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="12" cy="12" r="10"></circle>
+              <line x1="22" y1="12" x2="18" y2="12"></line>
+              <line x1="6" y1="12" x2="2" y2="12"></line>
+              <line x1="12" y1="6" x2="12" y2="2"></line>
+              <line x1="12" y1="22" x2="12" y2="18"></line>
+            </svg>
+            <span class="tool-shortcut">C</span>
+          </button>
+          <button id="btn-tool-labels" class="canvas-tool-btn active" title="Toggle Class Label Badges (L)">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"></path>
+              <line x1="7" y1="7" x2="7.01" y2="7"></line>
+            </svg>
+            <span class="tool-shortcut">L</span>
+          </button>
+          <button id="btn-tool-undo" class="canvas-tool-btn" title="Undo (Ctrl+Z)">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <polyline points="1 4 1 10 7 10"></polyline>
+              <path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"></path>
+            </svg>
+          </button>
+          <button id="btn-tool-redo" class="canvas-tool-btn" title="Redo (Ctrl+Shift+Z)">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <polyline points="23 4 23 10 17 10"></polyline>
+              <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path>
+            </svg>
+          </button>
+        </div>
+
+        <!-- Info HUD on Canvas -->
+        <div class="canvas-hud-bottom">
+          <div id="canvas-zoom-level" class="hud-item">100%</div>
+          <div id="canvas-cursor-pos" class="hud-item">0, 0 px</div>
+          <div id="canvas-box-dim" class="hud-item" style="display: none;"></div>
+        </div>
+
+        <!-- Empty & Loading State Overlay -->
+        <div id="canvas-empty-state" class="canvas-empty-state">
+          <div class="empty-state-card">
+            <div class="empty-icon">📂</div>
+            <h3>No Dataset Loaded</h3>
+            <p>Point simple-yolo to any folder with images and labels in standard YOLO format.</p>
+            <button id="btn-empty-open" class="btn-primary">Open Dataset Folder</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Right Inspector Sidebar -->
+      <aside class="sidebar" id="sidebar">
+        <!-- Review Action Buttons -->
+        <div class="sidebar-section action-buttons-section">
+          <button id="btn-action-approve" class="btn-action-primary approve-btn" title="Shortcut: D, Space, or Enter">
+            <div class="btn-inner">
+              <div class="btn-title-row">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3">
+                  <polyline points="20 6 9 17 4 12"></polyline>
+                </svg>
+                <span>Approve & Next</span>
+              </div>
+              <span class="btn-shortcut-tag">Space / D</span>
+            </div>
+          </button>
+
+          <div class="secondary-actions-row">
+            <button id="btn-action-discard" class="btn-action-secondary discard-btn" title="Mark Discarded & Next (X)">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                <line x1="18" y1="6" x2="6" y2="18"></line>
+                <line x1="6" y1="6" x2="18" y2="18"></line>
+              </svg>
+              <span>Discard</span>
+              <span class="key-hint">X</span>
+            </button>
+            <button id="btn-action-prev" class="btn-action-secondary" title="Previous Image (A)">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                <polyline points="15 18 9 12 15 6"></polyline>
+              </svg>
+              <span>Prev</span>
+              <span class="key-hint">A</span>
+            </button>
+            <button id="btn-action-save" class="btn-action-secondary" title="Save Labels (Cmd/Ctrl+S)">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path>
+                <polyline points="17 21 17 13 7 13 7 21"></polyline>
+                <polyline points="7 3 7 8 15 8"></polyline>
+              </svg>
+              <span>Save</span>
+              <span class="key-hint">S</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Image Info Card -->
+        <div class="sidebar-section">
+          <div class="image-info-header">
+            <span id="current-image-name" class="image-filename" title="Image filename">--</span>
+            <span id="current-image-status-badge" class="status-badge unreviewed">Unreviewed</span>
+          </div>
+          <div class="image-info-meta">
+            <div class="meta-row">
+              <span class="meta-label">Dimensions:</span>
+              <span id="current-image-dimensions" class="meta-val">-- x --</span>
+            </div>
+            <div class="meta-row">
+              <span class="meta-label">Split:</span>
+              <span id="current-image-split" class="meta-val">--</span>
+            </div>
+            <div class="meta-row">
+              <span class="meta-label">Labels File:</span>
+              <span id="current-image-labelpath" class="meta-val" title="YOLO label path">--</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Annotations / Box List -->
+        <div class="sidebar-section boxes-section">
+          <div class="section-title-row">
+            <span class="section-title">
+              Boxes (<span id="box-count-badge">0</span>)
+            </span>
+            <div class="section-actions">
+              <button id="btn-add-box" class="btn-mini" title="Add Bounding Box (W)">+ Add</button>
+              <button id="btn-clear-boxes" class="btn-mini danger" title="Clear all boxes on this image (E)">Clear All</button>
+            </div>
+          </div>
+
+          <div class="boxes-list" id="boxes-list">
+            <div class="empty-boxes-msg">No bounding boxes. Drag on the image or press W to draw.</div>
+          </div>
+        </div>
+
+        <!-- Class Management Section -->
+        <div class="sidebar-section classes-section">
+          <div class="section-title-row">
+            <span class="section-title">Dataset Classes</span>
+            <button id="btn-edit-classes" class="btn-mini" title="Manage Dataset Classes">Edit</button>
+          </div>
+          <div class="sidebar-classes-list" id="sidebar-classes-list">
+            <!-- Injected via JS -->
+          </div>
+        </div>
+      </aside>
+    </main>
+
+    <!-- Bottom Queue Filmstrip -->
+    <footer class="app-filmstrip" id="app-filmstrip">
+      <div class="filmstrip-header">
+        <div class="filmstrip-controls-left">
+          <span class="filmstrip-label">Queue Filmstrip:</span>
+          <span id="filmstrip-index-display" class="filmstrip-index">Image 0 of 0</span>
+        </div>
+        <div class="filmstrip-controls-right">
+          <div class="search-box">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="11" cy="11" r="8"></circle>
+              <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+            </svg>
+            <input type="text" id="queue-search-input" placeholder="Search filename..." />
+          </div>
+          <select id="queue-sort-select" class="select-sm">
+            <option value="index_asc">Natural Order</option>
+            <option value="name_asc">Name (A-Z)</option>
+            <option value="name_desc">Name (Z-A)</option>
+            <option value="box_count_desc">Most Boxes</option>
+            <option value="box_count_asc">Least Boxes</option>
+            <option value="status_asc">By Status</option>
+          </select>
+          <button id="btn-toggle-filmstrip" class="btn-icon-sm" title="Toggle Filmstrip">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <polyline points="6 9 12 15 18 9"></polyline>
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <div class="filmstrip-track-container" id="filmstrip-track-container">
+        <div class="filmstrip-track" id="filmstrip-track">
+          <!-- Thumbnail items injected via JS -->
+        </div>
+      </div>
+    </footer>
+
+    <!-- MODALS -->
+
+    <!-- Open Dataset Folder Modal -->
+    <div id="modal-open-folder" class="modal-overlay">
+      <div class="modal-card">
+        <div class="modal-header">
+          <h3>Open Dataset Directory</h3>
+          <button class="modal-close-btn" data-close="modal-open-folder">&times;</button>
+        </div>
+        <div class="modal-body">
+          <p class="modal-desc">Enter the absolute path to your YOLO dataset directory. It will automatically detect <code>images/</code>, <code>labels/</code>, <code>data.yaml</code>, or single-folder setups.</p>
+          
+          <div class="form-group">
+            <label for="input-dataset-path">Dataset Directory Path</label>
+            <div class="path-input-group">
+              <input type="text" id="input-dataset-path" placeholder="/Users/name/datasets/my_yolo_dataset" spellcheck="false" />
+              <button id="btn-submit-open-path" class="btn-primary">Open</button>
+            </div>
+          </div>
+
+          <div class="recent-datasets-section">
+            <h4>Recent Datasets</h4>
+            <div class="recent-list" id="recent-datasets-list">
+              <div class="recent-item empty">No recent datasets</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Shortcuts Cheatsheet Modal -->
+    <div id="modal-shortcuts" class="modal-overlay">
+      <div class="modal-card modal-lg">
+        <div class="modal-header">
+          <h3>Keyboard Shortcuts Cheatsheet</h3>
+          <button class="modal-close-btn" data-close="modal-shortcuts">&times;</button>
+        </div>
+        <div class="modal-body shortcuts-grid">
+          <div class="shortcut-group">
+            <h4>⚡ High-Speed Review</h4>
+            <div class="shortcut-item">
+              <span class="key-badges"><kbd>Space</kbd> / <kbd>D</kbd> / <kbd>Enter</kbd></span>
+              <span class="action-desc">Approve & Next Unreviewed</span>
+            </div>
+            <div class="shortcut-item">
+              <span class="key-badges"><kbd>X</kbd></span>
+              <span class="action-desc">Discard Sample & Next</span>
+            </div>
+            <div class="shortcut-item">
+              <span class="key-badges"><kbd>A</kbd> / <kbd>←</kbd></span>
+              <span class="action-desc">Previous Image</span>
+            </div>
+            <div class="shortcut-item">
+              <span class="key-badges"><kbd>→</kbd></span>
+              <span class="action-desc">Next Image</span>
+            </div>
+            <div class="shortcut-item">
+              <span class="key-badges"><kbd>S</kbd> / <kbd>Cmd+S</kbd></span>
+              <span class="action-desc">Save Current Annotations</span>
+            </div>
+            <div class="shortcut-item">
+              <span class="key-badges"><kbd>U</kbd></span>
+              <span class="action-desc">Toggle "Unreviewed Only" Filter</span>
+            </div>
+          </div>
+
+          <div class="shortcut-group">
+            <h4>🎯 Bounding Box Editing</h4>
+            <div class="shortcut-item">
+              <span class="key-badges"><kbd>0</kbd> - <kbd>9</kbd></span>
+              <span class="action-desc">Select Class / Change Box Class</span>
+            </div>
+            <div class="shortcut-item">
+              <span class="key-badges"><kbd>W</kbd> / <kbd>N</kbd></span>
+              <span class="action-desc">Draw New Box Mode</span>
+            </div>
+            <div class="shortcut-item">
+              <span class="key-badges"><kbd>Delete</kbd> / <kbd>Backspace</kbd></span>
+              <span class="action-desc">Delete Selected Box</span>
+            </div>
+            <div class="shortcut-item">
+              <span class="key-badges"><kbd>E</kbd></span>
+              <span class="action-desc">Clear All Boxes on Image</span>
+            </div>
+            <div class="shortcut-item">
+              <span class="key-badges"><kbd>Cmd+Z</kbd> / <kbd>Ctrl+Z</kbd></span>
+              <span class="action-desc">Undo Box Edit</span>
+            </div>
+            <div class="shortcut-item">
+              <span class="key-badges"><kbd>Cmd+Shift+Z</kbd></span>
+              <span class="action-desc">Redo Box Edit</span>
+            </div>
+            <div class="shortcut-item">
+              <span class="key-badges"><kbd>Esc</kbd></span>
+              <span class="action-desc">Deselect Box / Cancel Draw</span>
+            </div>
+          </div>
+
+          <div class="shortcut-group">
+            <h4>🔍 Canvas & View</h4>
+            <div class="shortcut-item">
+              <span class="key-badges"><kbd>Scroll Wheel</kbd></span>
+              <span class="action-desc">Zoom In/Out (at mouse cursor)</span>
+            </div>
+            <div class="shortcut-item">
+              <span class="key-badges"><kbd>Space+Drag</kbd> / <kbd>Middle-Click</kbd></span>
+              <span class="action-desc">Pan Image</span>
+            </div>
+            <div class="shortcut-item">
+              <span class="key-badges"><kbd>F</kbd></span>
+              <span class="action-desc">Fit Image to Screen</span>
+            </div>
+            <div class="shortcut-item">
+              <span class="key-badges"><kbd>1</kbd></span>
+              <span class="action-desc">Zoom 100% (1:1)</span>
+            </div>
+            <div class="shortcut-item">
+              <span class="key-badges"><kbd>C</kbd></span>
+              <span class="action-desc">Toggle Crosshairs Guide</span>
+            </div>
+            <div class="shortcut-item">
+              <span class="key-badges"><kbd>L</kbd></span>
+              <span class="action-desc">Toggle Label Badges</span>
+            </div>
+            <div class="shortcut-item">
+              <span class="key-badges"><kbd>?</kbd> / <kbd>H</kbd></span>
+              <span class="action-desc">Show/Hide this Cheatsheet</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Dataset Statistics Modal -->
+    <div id="modal-stats" class="modal-overlay">
+      <div class="modal-card modal-lg">
+        <div class="modal-header">
+          <h3>Dataset Statistics & Distribution</h3>
+          <button class="modal-close-btn" data-close="modal-stats">&times;</button>
+        </div>
+        <div class="modal-body">
+          <div class="stats-overview-grid" id="stats-overview-grid">
+            <!-- Injected via JS -->
+          </div>
+
+          <h4 class="mt-4">Class Distribution</h4>
+          <div class="class-distribution-list" id="class-distribution-list">
+            <!-- Injected via JS -->
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Manage Classes Modal -->
+    <div id="modal-classes" class="modal-overlay">
+      <div class="modal-card">
+        <div class="modal-header">
+          <h3>Manage Dataset Classes</h3>
+          <button class="modal-close-btn" data-close="modal-classes">&times;</button>
+        </div>
+        <div class="modal-body">
+          <p class="modal-desc">Configure class names, colors, and order. Changes will be saved to <code>data.yaml</code> or <code>classes.txt</code>.</p>
+          <div class="classes-editor-list" id="classes-editor-list">
+            <!-- Injected via JS -->
+          </div>
+          <button id="btn-modal-add-class" class="btn-secondary w-full mt-2">+ Add New Class</button>
+        </div>
+        <div class="modal-footer">
+          <button class="btn-secondary" data-close="modal-classes">Cancel</button>
+          <button id="btn-save-classes" class="btn-primary">Save Classes</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Batch Operations Modal -->
+    <div id="modal-batch" class="modal-overlay">
+      <div class="modal-card">
+        <div class="modal-header">
+          <h3>Batch Operations</h3>
+          <button class="modal-close-btn" data-close="modal-batch">&times;</button>
+        </div>
+        <div class="modal-body">
+          <p class="modal-desc">Apply bulk status updates to images currently matching the active filters.</p>
+          
+          <div class="batch-options-list">
+            <button class="batch-op-btn" data-action="approve_all">
+              <div class="op-title">✅ Mark All Filtered as Approved</div>
+              <div class="op-desc">Accepts labels on all images in current filtered view</div>
+            </button>
+            <button class="batch-op-btn" data-action="discard_empty">
+              <div class="op-title">🗑️ Discard All Empty Images</div>
+              <div class="op-desc">Marks images with 0 bounding boxes as discarded</div>
+            </button>
+            <button class="batch-op-btn" data-action="reset_status">
+              <div class="op-title">🔄 Reset Review Status to Unreviewed</div>
+              <div class="op-desc">Clears approved/discarded state on filtered images</div>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Toast Notifications Container -->
+    <div id="toast-container" class="toast-container"></div>
+  </div>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
